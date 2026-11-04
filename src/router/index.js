@@ -6,6 +6,7 @@ import { authState } from '../store/auth.js'
 // terpisah, cuma diunduh saat rute-nya dibuka (bukan di bundle awal).
 const WelcomeBackScreen     = () => import('../components/WelcomeBackScreen.vue')
 const GoodbyeScreen         = () => import('../components/GoodbyeScreen.vue')
+const SupportScreen         = () => import('../components/SupportScreen.vue')
 const SignInScreen          = () => import('../components/SignInScreen.vue')
 const AdminLoginScreen      = () => import('../components/AdminLoginScreen.vue')
 const HomeScreen            = () => import('../components/HomeScreen.vue')
@@ -40,6 +41,7 @@ const routes = [
     },
   },
   { path: '/signin',          name: 'SignIn',         component: SignInScreen,         meta: { requiresAuth: false } },
+  { path: '/support',         name: 'Support',        component: SupportScreen,        meta: { requiresAuth: false } },
   { path: '/admin/login',     name: 'AdminLogin',     component: AdminLoginScreen,     meta: { requiresAuth: false } },
   { path: '/strava/callback', name: 'StravaCallback', component: StravaCallbackScreen, meta: { requiresAuth: false, isSplash: true } },
   { path: '/welcome-back',    name: 'WelcomeBack',    component: WelcomeBackScreen,    meta: { requiresAuth: true, hideTabBar: true, isSplash: true } },

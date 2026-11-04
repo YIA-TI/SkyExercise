@@ -16,6 +16,7 @@
       Connect with Strava
     </button>
     <p class="strava-powered-by">Powered by Strava</p>
+    <p class="signin-help"><RouterLink :to="{ name: 'Support' }">Help &amp; privacy</RouterLink></p>
 
     <p v-if="errorMsg" class="signin-error">{{ errorMsg }}</p>
   </div>
@@ -24,6 +25,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { connectStrava } from '../store/strava.js'
 
 const errorMsg = ref('')
@@ -40,4 +42,7 @@ async function handleStrava() {
 
 <style>
 @import '../assets/auth-shell.css';
+
+.signin-help { margin-top: 10px; font-size: 12.5px; text-align: center; }
+.signin-help a { color: inherit; opacity: 0.7; text-decoration: underline; }
 </style>
