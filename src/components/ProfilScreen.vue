@@ -119,7 +119,7 @@
             <span class="pf-quick-row-label">Edit Employee</span>
             <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
-          <button class="pf-quick-row" type="button" @click="toggleLeaderboard">
+          <button v-if="LEADERBOARD_SHARING" class="pf-quick-row" type="button" @click="toggleLeaderboard">
             <span class="pf-quick-row-ic" v-html="icons.shield"></span>
             <span class="pf-quick-row-label">Leaderboard: {{ authState.leaderboardOptIn ? 'Joined' : 'Not joined' }}</span>
             <span class="pf-linkrow-action">{{ authState.leaderboardOptIn ? 'Leave' : 'Join' }}</span>
@@ -184,6 +184,7 @@ import { openBodyMetricsModal } from '../store/bodyMetricsModal.js'
 import { openEmployeeInfoModal } from '../store/employeeInfoModal.js'
 import { openCertificatePreview } from '../store/certificatePreviewModal.js'
 import { openLeaderboardConsent } from '../store/leaderboardConsent.js'
+import { LEADERBOARD_SHARING } from '../lib/features.js'
 import { setLeaderboardOptIn } from '../services/profile.js'
 import { showToast } from '../store/toast.js'
 import RefreshingBadge from './RefreshingBadge.vue'

@@ -30,7 +30,7 @@ const CLIENT_SECRET = Deno.env.get('STRAVA_CLIENT_SECRET')!
 const TOKEN_URL = 'https://www.strava.com/oauth/token'
 
 // Scope yang diminta saat otorisasi (disimpan sebagai catatan; token exchange tak mengembalikannya).
-export const REQUESTED_SCOPE = 'read,profile:read_all,activity:read_all'
+export const REQUESTED_SCOPE = 'read,activity:read'
 
 export async function exchangeCode(code: string) {
   const res = await fetch(TOKEN_URL, {
@@ -95,6 +95,7 @@ export const TRACKED_SPORTS = [
   'WeightTraining', 'Workout', 'Crossfit',
 ]
 
+const BACKFILL_DAYS = 90 // jendela sinkron penuh pertama kali / manual
 const PER_PAGE = 100
 const MAX_PAGES = 10 // batas aman: hingga 1000 aktivitas per sinkron, cukup utk riwayat penuh
 
@@ -108,13 +109,16 @@ export async function syncAthleteActivities(
 ): Promise<{ synced: number; seen: number; pages: number }> {
   const token = await ensureValidToken(db, athleteId)
 
+  // Data minimisation: a full sync (no `after`) only reaches back BACKFILL_DAYS, not the whole history.
+  const since = after ?? Math.floor(Date.now() / 1000) - BACKFILL_DAYS * 86400
+
   let totalSynced = 0
   let totalSeen = 0
   let page = 1
 
   while (page <= MAX_PAGES) {
     const params = new URLSearchParams({ per_page: String(PER_PAGE), page: String(page) })
-    if (after) params.set('after', String(after)) // epoch detik; opsional (sinkron inkremental)
+    params.set('after', String(since)) // epoch detik
 
     const res = await fetch(
       `https://www.strava.com/api/v3/athlete/activities?${params.toString()}`,

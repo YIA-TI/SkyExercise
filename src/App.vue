@@ -4,6 +4,7 @@ import { RouterView, useRoute } from 'vue-router'
 import { authState } from './store/auth.js'
 import { bodyMetricsModalState } from './store/bodyMetricsModal.js'
 import { leaderboardConsentState } from './store/leaderboardConsent.js'
+import { LEADERBOARD_SHARING } from './lib/features.js'
 import { employeeInfoModalState } from './store/employeeInfoModal.js'
 import { certificatePreviewModalState } from './store/certificatePreviewModal.js'
 import ToastHost from './components/ToastHost.vue'
@@ -31,6 +32,7 @@ const showBodyMetricsModal = computed(() =>
 
 // Persetujuan leaderboard: wajib dipilih sekali (ikut / tidak), sesudah data tubuh terisi; bisa dibuka manual.
 const showLeaderboardConsent = computed(() =>
+  LEADERBOARD_SHARING &&
   authState.userRole === 'anggota' &&
   !route.meta.isSplash &&
   !showBodyMetricsModal.value &&

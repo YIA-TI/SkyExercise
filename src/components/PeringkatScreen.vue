@@ -64,7 +64,7 @@
         <span v-if="myTier" class="lb-tier-chip" :style="{ color: myTier.color }">{{ myTier.label }}</span>
         <p v-if="standing" class="lb-me-value mui-mono">{{ myValue }} <span class="lb-me-unit">{{ unit }}</span></p>
       </div>
-      <div class="lb-join-card">
+      <div v-if="LEADERBOARD_SHARING" class="lb-join-card">
         <p class="lb-join-title">Want to see how others are doing?</p>
         <p class="lb-join-text">
           Join the leaderboard to see other members who joined, and let them see your name, photo and weekly totals.
@@ -139,6 +139,7 @@ import { Crown, Shield, Award, Star, Gem } from '@lucide/vue'
 import { authState } from '../store/auth.js'
 import { useMyStanding, useMemberLeaderboard } from '../composables/useMemberData.js'
 import { openLeaderboardConsent } from '../store/leaderboardConsent.js'
+import { LEADERBOARD_SHARING } from '../lib/features.js'
 import { LEAGUE_TIER_ORDER, tierForRank } from '../lib/leagueTier.js'
 import RefreshingBadge from './RefreshingBadge.vue'
 
@@ -172,7 +173,7 @@ function rowColor(item) {
 
 // Semua mode dihitung mingguan (Senin-Minggu). Posisi sendiri selalu tersedia; daftar
 // peringkat hanya untuk anggota yang ikut (opt-in) dan hanya berisi anggota yang ikut.
-const joined = computed(() => authState.leaderboardOptIn === true)
+const joined = computed(() => LEADERBOARD_SHARING && authState.leaderboardOptIn === true)
 const { standing, loading: standingLoading } = useMyStanding(activeMode, leaguePeriod)
 const { rows, loading: listLoading, error: listError } = useMemberLeaderboard(activeMode, leaguePeriod, joined)
 const loading = computed(() => standingLoading.value || (joined.value && listLoading.value))

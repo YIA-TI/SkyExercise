@@ -13,7 +13,8 @@ const state = reactive({
 
 const CLIENT_ID = import.meta.env.VITE_STRAVA_CLIENT_ID
 const REDIRECT_URI = import.meta.env.VITE_STRAVA_REDIRECT_URI
-const SCOPE = 'read,profile:read_all,activity:read_all'
+// Least privilege: public/followers activities only (no private "Only Me" activities, no extended profile).
+const SCOPE = 'read,activity:read'
 
 export function stravaAuthorizeUrl() {
   const params = new URLSearchParams({

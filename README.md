@@ -4,7 +4,7 @@ A Strava-connected activity monitoring dashboard for a running & gym program. Pa
 
 ## Features
 
-- **Strava OAuth integration** — one-time authorization per participant (`read`, `profile:read_all`, `activity:read_all` scopes), with webhook-based sync so new activities appear automatically instead of via polling.
+- **Strava OAuth integration** — one-time authorization per participant (`read`, `activity:read` scopes — least privilege), with webhook-based sync so new activities appear automatically. A low-frequency incremental cron sync is only a fallback.
 - **Realtime data layer** — Supabase Realtime keeps admin monitoring and member stats in sync live, with a "refreshing" badge indicator while updates land.
 - **Two roles, two experiences:**
   - **Anggota (member):** home dashboard, stats detail, activity history ("latihan"), rankings ("peringkat"), body metrics (weight/height/BMI), achievements, profile & password management.
