@@ -89,6 +89,9 @@
           </svg>
           {{ syncingStrava ? 'Fetching…' : 'Fetch from Strava' }}
         </button>
+        <button class="ins-card-secondary" type="button" :disabled="disconnecting" @click="putuskanStrava()">
+          {{ disconnecting ? 'Disconnecting…' : 'Disconnect Strava' }}
+        </button>
         <button class="ins-card-danger" type="button" :disabled="deleting" @click="hapusData()">
           {{ deleting ? 'Deleting…' : 'Delete all athlete data' }}
         </button>
@@ -149,7 +152,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAdminParticipantDetail } from '../composables/useAdminData.js'
-import { syncParticipantStrava, deleteParticipantData } from '../services/admin.js'
+import { syncParticipantStrava, disconnectParticipantStrava, deleteParticipantData } from '../services/admin.js'
 import { showToast } from '../store/toast.js'
 import { calcBmi, bmiCategory, daysAgoDateStr, toDateStr } from '../lib/normalize.js'
 import { openCertificatePreview } from '../store/certificatePreviewModal.js'
@@ -190,6 +193,25 @@ async function syncFromStrava() {
     showToast(e?.message || 'Failed to fetch data from Strava — make sure the athlete is connected', 'error')
   } finally {
     syncingStrava.value = false
+  }
+}
+
+// Putuskan koneksi Strava saja (bebaskan slot kuota) — riwayat latihan & akun tetap ada.
+const disconnecting = ref(false)
+async function putuskanStrava() {
+  if (disconnecting.value) return
+  const nama = member.value?.name || 'this athlete'
+  if (!window.confirm(`Disconnect Strava for ${nama}? Their history is kept, but new activities will stop syncing until they connect again.`)) return
+  disconnecting.value = true
+  try {
+    const res = await disconnectParticipantStrava(athleteId.value)
+    if (!res.wasConnected) showToast('This athlete is not connected to Strava')
+    else if (res.deauthorized) showToast('Strava disconnected')
+    else showToast('Removed from Almira, but Strava did not confirm — check the connected count in Strava', 'error')
+  } catch (e) {
+    showToast(e?.message || 'Failed to disconnect Strava', 'error')
+  } finally {
+    disconnecting.value = false
   }
 }
 
@@ -578,6 +600,22 @@ const filteredActivities = computed(() => {
 }
 .ins-card-cta:hover:not(:disabled) { transform: translateY(-1px); }
 .ins-card-cta:disabled { opacity: 0.65; cursor: default; }
+
+.ins-card-secondary {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.ins-card-secondary:hover:not(:disabled) { background: rgba(15, 23, 42, 0.05); }
+.ins-card-secondary:disabled { opacity: 0.65; cursor: default; }
 
 .ins-card-danger {
   width: 100%;

@@ -77,6 +77,16 @@ export async function syncParticipantStrava(athleteId) {
   return data // { synced, seen, pages }
 }
 
+// Putuskan koneksi Strava seorang atlet (membebaskan slot kuota); riwayat latihan tetap ada.
+export async function disconnectParticipantStrava(athleteId) {
+  const { data, error } = await supabase.functions.invoke('strava-disconnect', {
+    body: { athlete_id: athleteId },
+  })
+  if (error) throw new Error(await extractFunctionErrorMessage(error))
+  if (data?.error) throw new Error(data.error)
+  return data // { wasConnected, deauthorized }
+}
+
 // Hapus seluruh data seorang atlet (permintaan penghapusan data) lewat Edge Function
 // `strava-delete-data` — admin only, tak bisa dibatalkan.
 export async function deleteParticipantData(athleteId) {
