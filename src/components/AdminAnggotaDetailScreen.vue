@@ -225,8 +225,9 @@ async function hapusData() {
   deleting.value = true
   autoSyncAttempted.value = true // cegah auto-sync jalan lagi saat data kosong
   try {
-    await deleteParticipantData(athleteId.value)
-    showToast('Athlete data deleted successfully')
+    const res = await deleteParticipantData(athleteId.value)
+    if (res?.wasConnected && !res.deauthorized) showToast('Data deleted, but Strava did not confirm — check the connected count in Strava', 'error')
+    else showToast('Athlete data deleted successfully')
     kembali()
   } catch (e) {
     showToast(e?.message || 'Failed to delete athlete data', 'error')

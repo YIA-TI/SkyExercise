@@ -95,6 +95,7 @@ export async function deleteParticipantData(athleteId) {
   })
   if (error) throw new Error(await extractFunctionErrorMessage(error))
   if (data?.error) throw new Error(data.error)
+  return data // { wasConnected, deauthorized }
 }
 
 // supabase-js cuma kasih pesan generik ("Edge Function returned a non-2xx status

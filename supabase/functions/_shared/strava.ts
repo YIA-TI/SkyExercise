@@ -89,6 +89,37 @@ export async function ensureValidToken(db: SupabaseClient, athleteId: number): P
   return t.access_token
 }
 
+// Cabut otorisasi atlet di Strava (membebaskan slot kuota). Gangguan sementara
+// (rate limit, server/jaringan Strava) MELEMPAR error supaya pemanggil tidak menghapus
+// kredensial dan bisa dicoba lagi. Token yang memang sudah tak valid dianggap selesai.
+export async function deauthorizeAthlete(
+  db: SupabaseClient,
+  athleteId: number,
+): Promise<{ wasConnected: boolean; deauthorized: boolean }> {
+  const { data: cred, error } = await db
+    .from('strava_credentials').select('athlete_id').eq('athlete_id', athleteId).maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!cred) return { wasConnected: false, deauthorized: false }
+
+  let accessToken: string
+  try {
+    accessToken = await ensureValidToken(db, athleteId)
+  } catch (e) {
+    // 400/401 saat refresh = akses sudah dicabut; selain itu anggap gangguan sementara.
+    if (/refresh gagal: (400|401)/.test(String(e))) return { wasConnected: true, deauthorized: false }
+    throw new Error('Strava sedang tidak bisa dihubungi, coba lagi nanti')
+  }
+
+  const res = await fetch('https://www.strava.com/oauth/deauthorize', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+  if (res.status === 429 || res.status >= 500) {
+    throw new Error(`Strava sedang tidak bisa dihubungi (${res.status}), coba lagi nanti`)
+  }
+  return { wasConnected: true, deauthorized: res.ok }
+}
+
 // Sport type yang dipantau (lari + gym). Aktivitas lain diabaikan.
 export const TRACKED_SPORTS = [
   'Run', 'TrailRun', 'VirtualRun',

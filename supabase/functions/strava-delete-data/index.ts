@@ -1,8 +1,8 @@
 // supabase/functions/strava-delete-data/index.ts
-// Hapus SEMUA data seorang atlet (permintaan penghapusan dari peserta): deauthorize di
-// Strava (best-effort), lalu hapus aktivitas, progres, klaim quest, achievement,
+// Hapus SEMUA data seorang atlet (permintaan penghapusan dari peserta): cabut akses di
+// Strava (batal bila Strava tak bisa dihubungi), lalu hapus aktivitas, progres, klaim quest, achievement,
 // kredensial, event webhook, profil, dan akun auth-nya. Hanya boleh dipanggil admin.
-import { admin, corsHeaders, ensureValidToken, json } from '../_shared/strava.ts'
+import { admin, corsHeaders, deauthorizeAthlete, json } from '../_shared/strava.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -20,16 +20,9 @@ Deno.serve(async (req) => {
     const { athlete_id } = await req.json()
     if (!athlete_id) return json({ error: 'Parameter `athlete_id` wajib' }, 400)
 
-    // Deauthorize di Strava (abaikan bila token sudah tak valid / sudah dicabut).
-    try {
-      const accessToken = await ensureValidToken(db, athlete_id)
-      await fetch('https://www.strava.com/oauth/deauthorize', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      })
-    } catch (_) {
-      // token hilang/invalid — tetap lanjut hapus data lokal
-    }
+    // Cabut akses di Strava dulu; kalau Strava sedang tidak bisa dihubungi, ini melempar
+    // error dan TIDAK ada data yang dihapus.
+    const result = await deauthorizeAthlete(db, athlete_id)
 
     const { data: athlete } = await db.from('athletes').select('user_id').eq('athlete_id', athlete_id).maybeSingle()
 
@@ -53,7 +46,7 @@ Deno.serve(async (req) => {
       if (error) throw new Error(`Gagal menghapus akun auth: ${error.message}`)
     }
 
-    return json({ ok: true })
+    return json({ ok: true, ...result })
   } catch (e) {
     console.error('[strava-delete-data] error:', e)
     return json({ error: e instanceof Error ? e.message : String(e) }, 500)
