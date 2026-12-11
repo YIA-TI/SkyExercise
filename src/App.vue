@@ -7,6 +7,7 @@ import { leaderboardConsentState } from './store/leaderboardConsent.js'
 import { LEADERBOARD_SHARING } from './lib/features.js'
 import { employeeInfoModalState } from './store/employeeInfoModal.js'
 import { certificatePreviewModalState } from './store/certificatePreviewModal.js'
+import { manualActivityModalState } from './store/manualActivityModal.js'
 import ToastHost from './components/ToastHost.vue'
 import MemberTabBar from './components/MemberTabBar.vue'
 import AdminTabBar from './components/AdminTabBar.vue'
@@ -16,6 +17,7 @@ const BodyMetricsModal = defineAsyncComponent(() => import('./components/BodyMet
 const LeaderboardConsentModal = defineAsyncComponent(() => import('./components/LeaderboardConsentModal.vue'))
 const EmployeeInfoModal = defineAsyncComponent(() => import('./components/EmployeeInfoModal.vue'))
 const CertificatePreviewModal = defineAsyncComponent(() => import('./components/CertificatePreviewModal.vue'))
+const ManualActivityModal = defineAsyncComponent(() => import('./components/ManualActivityModal.vue'))
 
 // Tab bar dirender di sini (bukan per-screen) supaya TIDAK ikut ter-animasi oleh
 // transisi pindah halaman di bawah — nav bar harus terasa statis/persisten.
@@ -52,6 +54,7 @@ const showLeaderboardConsent = computed(() =>
   <LeaderboardConsentModal v-if="showLeaderboardConsent" />
   <EmployeeInfoModal v-if="employeeInfoModalState.open" />
   <CertificatePreviewModal v-if="certificatePreviewModalState.open" />
+  <ManualActivityModal v-if="manualActivityModalState.open" />
   <ToastHost />
 </template>
 

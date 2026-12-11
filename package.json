@@ -12,6 +12,7 @@
   "dependencies": {
     "@lucide/vue": "^1.38.0",
     "@supabase/supabase-js": "^2.112.0",
+    "fit-file-parser": "^6.2.12",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "lottie-web": "^5.13.0",

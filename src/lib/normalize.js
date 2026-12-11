@@ -163,5 +163,6 @@ export function normalizeActivity(row) {
     elevationGain: run ? row.total_elevation : null,
     calories: row.calories,
     sufferScore: row.suffer_score,
+    source: row.source ?? 'strava',
   }
 }

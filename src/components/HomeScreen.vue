@@ -163,6 +163,11 @@
         <span v-else class="hchip">{{ filteredActivities.length }} activities</span>
       </div>
 
+      <button class="act-upload-btn" type="button" @click="openManualActivityModal">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Upload Activity
+      </button>
+
       <div class="filter-row">
         <button
           v-for="f in filters"
@@ -194,7 +199,7 @@
         >
           <span class="act-ic" :class="a.cls" v-html="a.icon"></span>
           <div class="act-body">
-            <p class="act-name">{{ a.name }}</p>
+            <p class="act-name">{{ a.name }} <span v-if="a.source === 'manual'" class="act-manual-tag">Manual</span></p>
             <p class="act-meta">{{ a.meta }}</p>
           </div>
           <span class="act-time mono">{{ a.waktu }}</span>
@@ -235,6 +240,7 @@ import { achievementEn } from '../lib/achievementsEn.js'
 import RefreshingBadge from './RefreshingBadge.vue'
 import { formatDateTime } from '../lib/normalize.js'
 import { showToast } from '../store/toast.js'
+import { manualActivityModalState, openManualActivityModal } from '../store/manualActivityModal.js'
 
 const router = useRouter()
 
@@ -444,8 +450,17 @@ const filteredActivities = computed(() =>
     meta: a.type === 'run'
       ? `${a.distanceKm ?? '—'} km · ${a.durationLabel ?? '—'}`
       : `${a.durationLabel ?? '—'} · ${a.avgHeartrate ? Math.round(a.avgHeartrate) + ' bpm' : '—'}`,
+    source: a.source,
   })),
 )
+
+// Upload manual sukses (ManualActivityModal) -> refresh My Activity + cek achievement baru,
+// sama seperti yang terjadi sesudah sinkron Strava.
+watch(() => manualActivityModalState.uploadedAt, async (t) => {
+  if (!t) return
+  await Promise.all([refreshStats(), refreshActivities()])
+  await runAchievementCheck()
+})
 
 // Daftar bisa dilipat — tampilkan beberapa dulu agar tak memenuhi layar.
 const INITIAL_VISIBLE = 4
@@ -856,6 +871,22 @@ const visibleActivities = computed(() =>
 }
 
 /* ----- My Activity + Filter ----- */
+.aeroguard-home .act-upload-btn {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  border: 1.5px dashed rgba(37, 99, 235, 0.35); cursor: pointer; font-family: inherit;
+  font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 999px;
+  background: rgba(37, 99, 235, 0.05); color: #2563eb; margin-bottom: 10px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.aeroguard-home .act-upload-btn:hover { background: rgba(37, 99, 235, 0.1); border-color: #2563eb; }
+
+.aeroguard-home .act-manual-tag {
+  display: inline-block; vertical-align: middle; margin-left: 4px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14); color: #b45309;
+}
+
 .aeroguard-home .filter-row {
   display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
 }

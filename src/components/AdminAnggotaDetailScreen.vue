@@ -129,7 +129,7 @@
           <div v-for="(act, i) in filteredActivities" :key="i" class="ins-act-item">
             <span class="ins-act-ic" :class="act.type === 'Run' ? 'is-orange' : 'is-blue'" v-html="act.type === 'Run' ? icons.run : icons.gym"></span>
             <div class="ins-act-body">
-              <p class="ins-act-name">{{ act.name }}</p>
+              <p class="ins-act-name">{{ act.name }} <span v-if="act.source === 'manual'" class="ins-act-manual-tag">Manual</span></p>
               <p class="ins-act-meta">{{ act.meta }}</p>
             </div>
             <span class="ins-act-date mui-mono">{{ act.date }}</span>
@@ -264,6 +264,7 @@ const member = computed(() => {
         ? `${a.distanceKm ?? '—'} km · ${a.durationLabel ?? '—'}`
         : `${a.durationLabel ?? '—'} · ${a.avgHeartrate ? Math.round(a.avgHeartrate) + ' bpm' : '—'}`,
       date: a.startDate ? new Date(a.startDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : '—',
+      source: a.source,
     })),
   }
 })
@@ -666,6 +667,12 @@ const filteredActivities = computed(() => {
 
 .ins-act-body { flex: 1; min-width: 0; }
 .ins-act-name { margin: 0; font-size: 13.5px; font-weight: 700; color: #0f172a; }
+.ins-act-manual-tag {
+  display: inline-block; vertical-align: middle; margin-left: 4px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14); color: #b45309;
+}
 .ins-act-meta { margin: 3px 0 0; font-size: 11.5px; color: rgba(15, 23, 42, 0.6); }
 .ins-act-date { font-size: 11.5px; font-weight: 700; color: rgba(15, 23, 42, 0.5); white-space: nowrap; }
 
