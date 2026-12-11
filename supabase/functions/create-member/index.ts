@@ -6,12 +6,34 @@
 // id numerik Strava yang positif).
 import { admin, corsHeaders, json } from '../_shared/strava.ts'
 
-const PASSWORD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
-
-function generatePassword(length = 12) {
-  const bytes = new Uint8Array(length)
+function randomInt(max: number) {
+  const bytes = new Uint8Array(1)
   crypto.getRandomValues(bytes)
-  return Array.from(bytes, (b) => PASSWORD_CHARS[b % PASSWORD_CHARS.length]).join('')
+  return bytes[0] % max
+}
+
+function randomChar(set: string) {
+  return set[randomInt(set.length)]
+}
+
+// Jamin minimal 1 huruf kecil, 1 huruf besar, 1 angka, 1 simbol — supaya lolos
+// kebijakan kekuatan password Supabase Auth seketat apa pun (kalau diaktifkan),
+// bukan cuma lolos kebanyakan kasus.
+function generatePassword(length = 12) {
+  const LOWER = 'abcdefghijkmnpqrstuvwxyz'
+  const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+  const DIGITS = '23456789'
+  const SYMBOLS = '!@#$%&*'
+  const ALL = LOWER + UPPER + DIGITS + SYMBOLS
+
+  const chars = [randomChar(LOWER), randomChar(UPPER), randomChar(DIGITS), randomChar(SYMBOLS)]
+  while (chars.length < length) chars.push(randomChar(ALL))
+
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+  return chars.join('')
 }
 
 Deno.serve(async (req) => {

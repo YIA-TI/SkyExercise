@@ -92,9 +92,23 @@
         <button class="ins-card-secondary" type="button" :disabled="disconnecting" @click="putuskanStrava()">
           {{ disconnecting ? 'Disconnecting…' : 'Disconnect Strava' }}
         </button>
+        <button class="ins-card-secondary" type="button" :disabled="resettingPassword" @click="resetPassword()">
+          {{ resettingPassword ? 'Resetting…' : 'Reset Password' }}
+        </button>
         <button class="ins-card-danger" type="button" :disabled="deleting" @click="hapusData()">
           {{ deleting ? 'Deleting…' : 'Delete all athlete data' }}
         </button>
+      </div>
+
+      <!-- Password baru hasil reset — ditampilkan sekali, admin salin & bagikan manual -->
+      <div v-if="resetCredentials" class="an-add-backdrop" @click.self="resetCredentials = null">
+        <div class="an-add-card mui-card">
+          <p class="an-add-title">Password reset</p>
+          <p class="an-add-sub">Copy &amp; share the new password with the member — shown only once.</p>
+          <div class="an-cred-row"><span>Email</span><strong>{{ resetCredentials.email }}</strong></div>
+          <div class="an-cred-row"><span>New Password</span><strong class="mui-mono">{{ resetCredentials.password }}</strong></div>
+          <button class="gp-submit" type="button" @click="resetCredentials = null">Done</button>
+        </div>
       </div>
 
       <!-- Grafik jarak per sesi lari (dalam periode dipilih) -->
@@ -152,7 +166,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAdminParticipantDetail } from '../composables/useAdminData.js'
-import { syncParticipantStrava, disconnectParticipantStrava, deleteParticipantData } from '../services/admin.js'
+import { syncParticipantStrava, disconnectParticipantStrava, deleteParticipantData, resetMemberPassword } from '../services/admin.js'
 import { showToast } from '../store/toast.js'
 import { calcBmi, bmiCategory, daysAgoDateStr, toDateStr } from '../lib/normalize.js'
 import { openCertificatePreview } from '../store/certificatePreviewModal.js'
@@ -212,6 +226,23 @@ async function putuskanStrava() {
     showToast(e?.message || 'Failed to disconnect Strava', 'error')
   } finally {
     disconnecting.value = false
+  }
+}
+
+// Reset password anggota — password lama langsung tak berlaku begitu di-reset.
+const resettingPassword = ref(false)
+const resetCredentials = ref(null)
+async function resetPassword() {
+  if (resettingPassword.value) return
+  const nama = member.value?.name || 'this athlete'
+  if (!window.confirm(`Reset password for ${nama}? Their old password will stop working immediately.`)) return
+  resettingPassword.value = true
+  try {
+    resetCredentials.value = await resetMemberPassword(athleteId.value)
+  } catch (e) {
+    showToast(e?.message || 'Failed to reset password', 'error')
+  } finally {
+    resettingPassword.value = false
   }
 }
 
@@ -728,5 +759,73 @@ const filteredActivities = computed(() => {
   color: rgba(15, 23, 42, 0.5);
   padding: 40px;
   font-size: 14px;
+}
+
+/* ── Reset Password: dialog password baru ── */
+.an-add-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.an-add-card {
+  width: 100%;
+  max-width: 380px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.an-add-title {
+  margin: 0 0 6px;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.an-add-sub {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.an-cred-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: rgba(37, 99, 235, 0.05);
+  border: 1.5px solid rgba(37, 99, 235, 0.14);
+}
+.an-cred-row span { font-size: 12px; color: rgba(15, 23, 42, 0.55); font-weight: 700; }
+.an-cred-row strong { font-size: 13.5px; color: #0f172a; }
+
+.gp-submit {
+  margin-top: 8px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  padding: 15px;
+  border-radius: 16px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  background: linear-gradient(45deg, #2563eb 0%, #3b82f6 100%);
+  box-shadow: 0 16px 32px -16px rgba(37, 99, 235, 0.5);
 }
 </style>

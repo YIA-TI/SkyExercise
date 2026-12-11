@@ -98,6 +98,17 @@ export async function createMember({ firstname, lastname, email }) {
   return data // { athlete_id, email, password }
 }
 
+// Reset password seorang anggota (akun lama/baru) lewat Edge Function
+// `reset-member-password` — admin only, password lama langsung berhenti berlaku.
+export async function resetMemberPassword(athleteId) {
+  const { data, error } = await supabase.functions.invoke('reset-member-password', {
+    body: { athlete_id: athleteId },
+  })
+  if (error) throw new Error(await extractFunctionErrorMessage(error))
+  if (data?.error) throw new Error(data.error)
+  return data // { email, password }
+}
+
 // Hapus seluruh data seorang atlet (permintaan penghapusan data) lewat Edge Function
 // `strava-delete-data` — admin only, tak bisa dibatalkan.
 export async function deleteParticipantData(athleteId) {
