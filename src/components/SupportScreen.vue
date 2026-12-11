@@ -41,7 +41,7 @@
     <section class="sp-section">
       <h2>Delete my data</h2>
       <p>
-        To have all your stored data permanently deleted (profile, activities, progress and account), email us
+        To have all your stored data permanently deleted (profile, activities, uploaded certificates and activity files, progress and account), email us
         and an administrator will delete it.
       </p>
     </section>
