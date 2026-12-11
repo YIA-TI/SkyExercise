@@ -23,25 +23,18 @@
           <button type="button" class="ma-toggle-btn" :class="{ 'is-active': sport === 'gym' }" @click="sport = 'gym'">Gym</button>
         </div>
 
-        <label class="gp-label" for="ma-name">Name</label>
-        <div class="gp-input-wrap">
-          <input id="ma-name" v-model="name" class="gp-input" type="text" placeholder="e.g. Morning Run" />
-        </div>
+        <label class="gp-label">Name</label>
+        <div class="gp-readonly">{{ name }}</div>
 
-        <label class="gp-label" for="ma-date">Date &amp; time</label>
-        <div class="gp-input-wrap">
-          <input id="ma-date" v-model="dateStr" class="gp-input" type="datetime-local" />
-        </div>
+        <label class="gp-label">Date &amp; time</label>
+        <div class="gp-readonly">{{ formattedDate }}</div>
 
-        <label v-if="sport === 'run'" class="gp-label" for="ma-distance">Distance (km)</label>
-        <div v-if="sport === 'run'" class="gp-input-wrap">
-          <input id="ma-distance" v-model.number="distanceKm" class="gp-input" type="number" min="0.01" step="0.01" inputmode="decimal" />
-        </div>
+        <label v-if="sport === 'run'" class="gp-label">Distance (km)</label>
+        <div v-if="sport === 'run'" class="gp-readonly">{{ distanceKm }} km</div>
 
-        <label class="gp-label" for="ma-duration">Duration (minutes)</label>
-        <div class="gp-input-wrap">
-          <input id="ma-duration" v-model.number="durationMin" class="gp-input" type="number" min="1" step="1" inputmode="numeric" />
-        </div>
+        <label class="gp-label">Duration (minutes)</label>
+        <div class="gp-readonly">{{ durationMin }} min</div>
+        <p class="ma-lock-note">Name, date, distance and duration come straight from the file and can't be edited, so activity data stays trustworthy.</p>
       </template>
 
       <p v-if="errorMsg" class="gp-error">{{ errorMsg }}</p>
@@ -72,11 +65,19 @@ const dateStr = ref('')
 const distanceKm = ref(null)
 const durationMin = ref(null)
 
-// Date (local) -> "YYYY-MM-DDTHH:mm", value yang dibutuhkan <input type="datetime-local">.
+// Date (local) -> "YYYY-MM-DDTHH:mm" — dipakai internal utk bentuk ISO saat submit,
+// field tanggalnya sendiri sekarang cuma ditampilkan (read-only), bukan diedit.
 function toDateTimeLocal(date) {
   const pad = (n) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
+
+const formattedDate = computed(() => {
+  if (!dateStr.value) return '—'
+  return new Date(dateStr.value).toLocaleString('en-US', {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  })
+})
 
 async function onFileChange(e) {
   file.value = e.target.files?.[0] ?? null
@@ -230,6 +231,22 @@ async function handleSubmit() {
   color: #0f172a;
 }
 .gp-input::placeholder { color: rgba(15, 23, 42, 0.35); }
+
+.gp-readonly {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.04);
+  border: 1.5px solid rgba(15, 23, 42, 0.08);
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.ma-lock-note {
+  margin: 10px 2px 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgba(15, 23, 42, 0.45);
+}
 
 /* Upload file — input asli disembunyikan, label di-stilkan sebagai tombol (sama pola dengan RegisterScreen). */
 .rg-file-input {

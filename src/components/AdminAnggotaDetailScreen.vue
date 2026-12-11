@@ -81,17 +81,19 @@
           </template>
         </div>
 
-        <button class="ins-card-cta" type="button" :disabled="syncingStrava" @click="syncFromStrava()">
-          <svg class="ins-sync-ic spin-icon" :class="{ 'is-spinning': syncingStrava }" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="23 4 23 10 17 10"/>
-            <polyline points="1 20 1 14 7 14"/>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-          </svg>
-          {{ syncingStrava ? 'Fetching…' : 'Fetch from Strava' }}
-        </button>
-        <button class="ins-card-secondary" type="button" :disabled="disconnecting" @click="putuskanStrava()">
-          {{ disconnecting ? 'Disconnecting…' : 'Disconnect Strava' }}
-        </button>
+        <template v-if="isStravaAthlete">
+          <button class="ins-card-cta" type="button" :disabled="syncingStrava" @click="syncFromStrava()">
+            <svg class="ins-sync-ic spin-icon" :class="{ 'is-spinning': syncingStrava }" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"/>
+              <polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            {{ syncingStrava ? 'Fetching…' : 'Fetch from Strava' }}
+          </button>
+          <button class="ins-card-secondary" type="button" :disabled="disconnecting" @click="putuskanStrava()">
+            {{ disconnecting ? 'Disconnecting…' : 'Disconnect Strava' }}
+          </button>
+        </template>
         <button class="ins-card-secondary" type="button" :disabled="resettingPassword" @click="resetPassword()">
           {{ resettingPassword ? 'Resetting…' : 'Reset Password' }}
         </button>
@@ -185,14 +187,18 @@ const route = useRoute()
 const router = useRouter()
 
 const athleteId = computed(() => Number(route.params.id))
+// athlete_id dari Strava selalu positif; anggota dibuat-admin pakai urutan negatif
+// (lihat admin_athlete_id_seq) — jadi tak pernah punya kredensial Strava utk disinkron.
+const isStravaAthlete = computed(() => athleteId.value > 0)
 const filterStart = ref(daysAgoDateStr(30))
 const filterEnd = ref(toDateStr(new Date()))
 const { detail, loading, refresh: refreshDetail } = useAdminParticipantDetail(athleteId, { start: filterStart, end: filterEnd })
 
-const cardTabs = [
-  { key: 'info', label: 'Info' },
-  { key: 'strava', label: 'Strava' },
-]
+const cardTabs = computed(() =>
+  isStravaAthlete.value
+    ? [{ key: 'info', label: 'Info' }, { key: 'strava', label: 'Strava' }]
+    : [{ key: 'info', label: 'Info' }],
+)
 const activeCardTab = ref('info')
 
 // Tarik langsung dari Strava (Edge Function `strava-sync`) kalau data lokal kosong —
@@ -299,7 +305,7 @@ async function hapusData() {
 }
 
 watch(detail, (d) => {
-  if (d?.profile && (d.activities || []).length === 0 && !autoSyncAttempted.value) {
+  if (d?.profile && isStravaAthlete.value && (d.activities || []).length === 0 && !autoSyncAttempted.value) {
     autoSyncAttempted.value = true
     syncFromStrava()
   }
