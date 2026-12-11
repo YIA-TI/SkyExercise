@@ -101,12 +101,21 @@
       </div>
 
       <!-- Password baru hasil reset — ditampilkan sekali, admin salin & bagikan manual -->
-      <div v-if="resetCredentials" class="an-add-backdrop" @click.self="resetCredentials = null">
+      <div v-if="resetCredentials" class="an-add-backdrop" @mousedown="onBackdropMousedown" @click="onBackdropClick(() => (resetCredentials = null), $event)">
         <div class="an-add-card mui-card">
           <p class="an-add-title">Password reset</p>
           <p class="an-add-sub">Copy &amp; share the new password with the member — shown only once.</p>
           <div class="an-cred-row"><span>Email</span><strong>{{ resetCredentials.email }}</strong></div>
-          <div class="an-cred-row"><span>New Password</span><strong class="mui-mono">{{ resetCredentials.password }}</strong></div>
+          <div class="an-cred-row">
+            <span>New Password</span>
+            <span class="an-cred-value">
+              <strong class="mui-mono">{{ resetCredentials.password }}</strong>
+              <button type="button" class="an-copy-btn" aria-label="Copy password" @click="copyPassword(resetCredentials.password)">
+                <svg v-if="!passwordCopied" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+            </span>
+          </div>
           <button class="gp-submit" type="button" @click="resetCredentials = null">Done</button>
         </div>
       </div>
@@ -226,6 +235,28 @@ async function putuskanStrava() {
     showToast(e?.message || 'Failed to disconnect Strava', 'error')
   } finally {
     disconnecting.value = false
+  }
+}
+
+// Backdrop klik-utk-tutup naif ikut tertutup kalau pengguna drag-select teks
+// password lalu mouse-up di luar kartu (click tetap muncul di leluhur/backdrop
+// meski mousedown & mouseup beda elemen) — tutup cuma kalau keduanya kena backdrop.
+let backdropMousedownOnSelf = false
+function onBackdropMousedown(e) {
+  backdropMousedownOnSelf = e.target === e.currentTarget
+}
+function onBackdropClick(close, e) {
+  if (backdropMousedownOnSelf && e.target === e.currentTarget) close()
+}
+
+const passwordCopied = ref(false)
+async function copyPassword(password) {
+  try {
+    await navigator.clipboard.writeText(password)
+    passwordCopied.value = true
+    setTimeout(() => { passwordCopied.value = false }, 1500)
+  } catch {
+    // Clipboard API tidak tersedia (mis. bukan konteks aman) — abaikan diam-diam.
   }
 }
 
@@ -808,6 +839,25 @@ const filteredActivities = computed(() => {
 }
 .an-cred-row span { font-size: 12px; color: rgba(15, 23, 42, 0.55); font-weight: 700; }
 .an-cred-row strong { font-size: 13.5px; color: #0f172a; }
+.an-cred-value { display: inline-flex; align-items: center; gap: 6px; }
+
+.an-copy-btn {
+  flex: 0 0 auto;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(15, 23, 42, 0.4);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.an-copy-btn:hover {
+  background: rgba(37, 99, 235, 0.1);
+  color: rgba(15, 23, 42, 0.7);
+}
 
 .gp-submit {
   margin-top: 8px;

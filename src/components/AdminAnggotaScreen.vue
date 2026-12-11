@@ -25,7 +25,7 @@
     </div>
 
     <!-- Form buat akun anggota baru (email+password awal, tanpa Strava) -->
-    <div v-if="addMemberOpen" class="an-add-backdrop" @click.self="closeAddMember">
+    <div v-if="addMemberOpen" class="an-add-backdrop" @mousedown="onBackdropMousedown" @click="onBackdropClick(closeAddMember, $event)">
       <div class="an-add-card mui-card">
         <template v-if="!createdCredentials">
           <p class="an-add-title">Add Member</p>
@@ -51,7 +51,16 @@
           <p class="an-add-title">Member created</p>
           <p class="an-add-sub">Copy &amp; share these with the member — the password is shown only once.</p>
           <div class="an-cred-row"><span>Email</span><strong>{{ createdCredentials.email }}</strong></div>
-          <div class="an-cred-row"><span>Password</span><strong class="mui-mono">{{ createdCredentials.password }}</strong></div>
+          <div class="an-cred-row">
+            <span>Password</span>
+            <span class="an-cred-value">
+              <strong class="mui-mono">{{ createdCredentials.password }}</strong>
+              <button type="button" class="an-copy-btn" aria-label="Copy password" @click="copyPassword(createdCredentials.password)">
+                <svg v-if="!passwordCopied" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+            </span>
+          </div>
           <button class="gp-submit" type="button" @click="closeAddMember">Done</button>
         </template>
       </div>
@@ -173,6 +182,29 @@ function closeAddMember() {
   newEmail.value = ''
   createError.value = ''
   createdCredentials.value = null
+}
+
+// Backdrop klik-utk-tutup naif (`@click.self`) ikut tertutup kalau pengguna
+// mulai drag-select teks password lalu mouse-up di luar kartu — mousedown &
+// mouseup di elemen beda tapi `click` tetap muncul di leluhur (backdrop).
+// Jadi dicatat dulu: baru tutup kalau mousedown DAN click sama2 kena backdrop.
+let backdropMousedownOnSelf = false
+function onBackdropMousedown(e) {
+  backdropMousedownOnSelf = e.target === e.currentTarget
+}
+function onBackdropClick(close, e) {
+  if (backdropMousedownOnSelf && e.target === e.currentTarget) close()
+}
+
+const passwordCopied = ref(false)
+async function copyPassword(password) {
+  try {
+    await navigator.clipboard.writeText(password)
+    passwordCopied.value = true
+    setTimeout(() => { passwordCopied.value = false }, 1500)
+  } catch {
+    // Clipboard API tidak tersedia (mis. bukan konteks aman) — abaikan diam-diam.
+  }
 }
 
 // Avatar dgn URL rusak/tak termuat dulu nongol sbg ikon broken-image bawaan
@@ -581,4 +613,5 @@ async function copyUsername(a) {
 }
 .an-cred-row span { font-size: 12px; color: rgba(15, 23, 42, 0.55); font-weight: 700; }
 .an-cred-row strong { font-size: 13.5px; color: #0f172a; }
+.an-cred-value { display: inline-flex; align-items: center; gap: 6px; }
 </style>
