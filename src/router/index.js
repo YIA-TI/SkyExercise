@@ -18,8 +18,6 @@ const ProfilScreen          = () => import('../components/ProfilScreen.vue')
 const NotifikasiScreen      = () => import('../components/NotifikasiScreen.vue')
 const GantiPasswordScreen   = () => import('../components/GantiPasswordScreen.vue')
 const RegisterScreen        = () => import('../components/RegisterScreen.vue')
-const StravaAuthorizeScreen = () => import('../components/StravaAuthorizeScreen.vue')
-const StravaCallbackScreen  = () => import('../components/StravaCallbackScreen.vue')
 const AdminMonitoringScreen = () => import('../components/AdminMonitoringScreen.vue')
 const AdminAnggotaScreen    = () => import('../components/AdminAnggotaScreen.vue')
 const AdminAnggotaDetailScreen = () => import('../components/AdminAnggotaDetailScreen.vue')
@@ -43,7 +41,6 @@ const routes = [
   { path: '/signin',          name: 'SignIn',         component: SignInScreen,         meta: { requiresAuth: false } },
   { path: '/support',         name: 'Support',        component: SupportScreen,        meta: { requiresAuth: false } },
   { path: '/admin/login',     name: 'AdminLogin',     component: AdminLoginScreen,     meta: { requiresAuth: false } },
-  { path: '/strava/callback', name: 'StravaCallback', component: StravaCallbackScreen, meta: { requiresAuth: false, isSplash: true } },
   { path: '/welcome-back',    name: 'WelcomeBack',    component: WelcomeBackScreen,    meta: { requiresAuth: true, hideTabBar: true, isSplash: true } },
   { path: '/goodbye',         name: 'Goodbye',        component: GoodbyeScreen,        meta: { requiresAuth: false, hideTabBar: true, isSplash: true } },
 
@@ -56,7 +53,6 @@ const routes = [
   { path: '/profil',           name: 'Profil',          component: ProfilScreen,         meta: { requiresAuth: true, role: 'anggota' } },
   { path: '/notifikasi',       name: 'Notifikasi',      component: NotifikasiScreen,     meta: { requiresAuth: true, role: 'anggota' } },
   { path: '/profil/ganti-password', name: 'GantiPassword', component: GantiPasswordScreen, meta: { requiresAuth: true, role: 'anggota' } },
-  { path: '/strava/authorize', name: 'StravaAuthorize', component: StravaAuthorizeScreen, meta: { requiresAuth: true, role: 'anggota', hideTabBar: true } },
   { path: '/register',        name: 'Register',        component: RegisterScreen,       meta: { requiresAuth: true, role: 'anggota', hideTabBar: true, isSplash: true } },
 
   // ── Admin (Monitoring) ──────────────────────────────────

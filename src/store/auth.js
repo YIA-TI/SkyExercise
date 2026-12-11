@@ -1,7 +1,8 @@
 // src/store/auth.js
-// State autentikasi asli berbasis Supabase Auth.
-// - Admin  → login email/password (tabel `admins`).
-// - Peserta → login via Strava OAuth (user diprovisi Edge Function `strava-oauth`).
+// State autentikasi asli berbasis Supabase Auth — admin & anggota sama-sama login
+// email/password; peran ditentukan oleh resolveRole() dari tabel admins/athletes.
+// Akun anggota diprovisi admin lewat Edge Function `create-member` (lihat
+// src/services/admin.js createMember()).
 // Bentuk `authState` dipertahankan (isLoggedIn/userRole/userName/userEmail) agar
 // komponen lama minim perubahan; ditambah athleteId & userId.
 import { reactive, readonly } from 'vue'
@@ -79,9 +80,6 @@ async function resolveRole(session) {
     !ath.weight_updated_at ||
     new Date(ath.weight_updated_at).getTime() < startOfToday()
   )
-
-  // Segarkan status koneksi Strava (dynamic import agar tak ada siklus di top-level).
-  import('./strava.js').then((m) => m.refreshStravaStatus()).catch(() => {})
 }
 
 async function applySession(session) {
@@ -128,6 +126,10 @@ export async function signOut() {
   await supabase.auth.signOut()
   await applySession(null)
 }
+
+// signInAdmin() sebenarnya generik (peran ditentukan belakangan oleh resolveRole()
+// berdasar tabel admins/athletes) — alias ini dipakai SignInScreen.vue (anggota).
+export { signInAdmin as signIn }
 
 // Alias kompatibilitas untuk komponen lama.
 export { signOut as logout }

@@ -2,7 +2,7 @@
 <div class="aeroguard-home">
   <div class="app-column">
 
-    <!-- Kartu hero: sapaan + status Strava dalam satu panel -->
+    <!-- Kartu hero: sapaan -->
     <div class="hero-card">
     <!-- Header sapaan -->
     <header class="greeting-card">
@@ -21,34 +21,6 @@
         <span class="dot"></span>
       </button>
     </header>
-
-    <!-- Konektor Strava -->
-    <div class="strava-card" :class="{ 'is-disconnected': !stravaState.connected }">
-      <div class="strava-left">
-        <span class="strava-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" height="20" width="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/>
-          </svg>
-        </span>
-        <div v-if="stravaState.connected">
-          <p class="strava-title">Connected to Strava</p>
-          <p class="strava-sub">Last synced: {{ stravaState.lastSynced }}</p>
-        </div>
-        <div v-else>
-          <p class="strava-title">Strava not connected</p>
-          <p class="strava-sub">Connect to sync activities automatically</p>
-        </div>
-      </div>
-      <button v-if="stravaState.connected" class="strava-sync" type="button" :disabled="syncing" @click="handleSync">
-        <svg class="spin-icon" :class="{ 'is-spinning': syncing }" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="23 4 23 10 17 10"/>
-          <polyline points="1 20 1 14 7 14"/>
-          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-        </svg>
-        {{ syncing ? 'Syncing…' : 'Sync' }}
-      </button>
-      <button v-else class="strava-sync" type="button" @click="goConnectStrava">Connect</button>
-    </div>
     </div>
 
     <!-- Reminder mingguan: update berat badan -->
@@ -233,8 +205,6 @@ import {
   calories as mockCalories,
   effort as mockEffort,
 } from '../store/stats.js'
-import { stravaState } from '../store/strava.js'
-import { useStravaConnection } from '../composables/useStravaConnection.js'
 import { useHomeStats, useActivities, checkAchievements } from '../composables/useMemberData.js'
 import { achievementEn } from '../lib/achievementsEn.js'
 import RefreshingBadge from './RefreshingBadge.vue'
@@ -255,26 +225,9 @@ function goNotifikasi() {
   router.push('/notifikasi')
 }
 
-// ── Konektor Strava ──
-const { sync } = useStravaConnection()
-const syncing = ref(false)
-
-async function handleSync() {
-  if (syncing.value) return
-  syncing.value = true
-  try {
-    await sync()
-    // Ambil ulang data (statistik + My Activity) begitu sinkron selesai.
-    await Promise.all([refreshStats(), refreshActivities()])
-    await runAchievementCheck()
-  } finally {
-    syncing.value = false
-  }
-}
-
 // Evaluasi ulang achievement (RPC) & toast perayaan utk yang baru unlock —
-// dipanggil saat Home dimuat & tiap kali selesai sinkron Strava (aktivitas baru
-// paling mungkin memenuhi kriteria tepat setelah sinkron).
+// dipanggil saat Home dimuat & tiap kali selesai upload aktivitas manual (aktivitas
+// baru paling mungkin memenuhi kriteria tepat sesudahnya).
 async function runAchievementCheck() {
   try {
     const newlyUnlocked = await checkAchievements()
@@ -282,10 +235,6 @@ async function runAchievementCheck() {
   } catch {
     // Diam-diam abaikan — bukan alur kritis, jangan ganggu Home kalau gagal.
   }
-}
-
-function goConnectStrava() {
-  router.push('/strava/authorize')
 }
 
 // ── Reminder mingguan: update berat badan (dismiss hanya untuk sesi ini) ──

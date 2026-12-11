@@ -87,6 +87,17 @@ export async function disconnectParticipantStrava(athleteId) {
   return data // { wasConnected, deauthorized }
 }
 
+// Admin membuat akun anggota baru (email + password awal, tanpa Strava) lewat
+// Edge Function `create-member` (service-role, admin only).
+export async function createMember({ firstname, lastname, email }) {
+  const { data, error } = await supabase.functions.invoke('create-member', {
+    body: { firstname, lastname, email },
+  })
+  if (error) throw new Error(await extractFunctionErrorMessage(error))
+  if (data?.error) throw new Error(data.error)
+  return data // { athlete_id, email, password }
+}
+
 // Hapus seluruh data seorang atlet (permintaan penghapusan data) lewat Edge Function
 // `strava-delete-data` — admin only, tak bisa dibatalkan.
 export async function deleteParticipantData(athleteId) {

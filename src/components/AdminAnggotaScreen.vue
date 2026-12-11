@@ -13,9 +13,48 @@
       <span v-else class="mui-pill">{{ anggotaList.length }} Members</span>
     </header>
 
-    <div class="an-search">
-      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input v-model="search" type="text" placeholder="Search member name..." />
+    <div class="an-search-row">
+      <div class="an-search">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input v-model="search" type="text" placeholder="Search member name..." />
+      </div>
+      <button class="an-add-btn" type="button" @click="addMemberOpen = true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Member
+      </button>
+    </div>
+
+    <!-- Form buat akun anggota baru (email+password awal, tanpa Strava) -->
+    <div v-if="addMemberOpen" class="an-add-backdrop" @click.self="closeAddMember">
+      <div class="an-add-card mui-card">
+        <template v-if="!createdCredentials">
+          <p class="an-add-title">Add Member</p>
+          <form class="gp-form" @submit.prevent="handleCreateMember">
+            <label class="gp-label" for="am-firstname">First name</label>
+            <div class="gp-input-wrap"><input id="am-firstname" v-model="newFirstname" class="gp-input" type="text" placeholder="e.g. Budi" /></div>
+
+            <label class="gp-label" for="am-lastname">Last name</label>
+            <div class="gp-input-wrap"><input id="am-lastname" v-model="newLastname" class="gp-input" type="text" placeholder="e.g. Santoso (optional)" /></div>
+
+            <label class="gp-label" for="am-email">Email</label>
+            <div class="gp-input-wrap"><input id="am-email" v-model="newEmail" class="gp-input" type="email" placeholder="member@email.com" /></div>
+
+            <p v-if="createError" class="gp-error">{{ createError }}</p>
+
+            <div class="an-add-actions">
+              <button class="an-add-cancel" type="button" @click="closeAddMember">Cancel</button>
+              <button class="gp-submit" type="submit" :disabled="!canCreateMember">{{ creating ? 'Creating…' : 'Create Account' }}</button>
+            </div>
+          </form>
+        </template>
+        <template v-else>
+          <p class="an-add-title">Member created</p>
+          <p class="an-add-sub">Copy &amp; share these with the member — the password is shown only once.</p>
+          <div class="an-cred-row"><span>Email</span><strong>{{ createdCredentials.email }}</strong></div>
+          <div class="an-cred-row"><span>Password</span><strong class="mui-mono">{{ createdCredentials.password }}</strong></div>
+          <button class="gp-submit" type="button" @click="closeAddMember">Done</button>
+        </template>
+      </div>
     </div>
 
     <div v-if="loading && !participants" class="an-list">
@@ -89,10 +128,52 @@ import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { authState } from '../store/auth.js'
 import { useAdminParticipants } from '../composables/useAdminData.js'
+import { createMember } from '../services/admin.js'
 import RefreshingBadge from './RefreshingBadge.vue'
 
 const router = useRouter()
 const search = ref('')
+
+// ── Add Member (akun anggota baru: email + password awal, tanpa Strava) ──
+const addMemberOpen = ref(false)
+const newFirstname = ref('')
+const newLastname = ref('')
+const newEmail = ref('')
+const creating = ref(false)
+const createError = ref('')
+const createdCredentials = ref(null)
+
+const canCreateMember = computed(() =>
+  newFirstname.value.trim().length > 0 && newEmail.value.trim().length > 0 && !creating.value,
+)
+
+async function handleCreateMember() {
+  if (!canCreateMember.value) return
+  createError.value = ''
+  creating.value = true
+  try {
+    const result = await createMember({
+      firstname: newFirstname.value.trim(),
+      lastname: newLastname.value.trim() || null,
+      email: newEmail.value.trim(),
+    })
+    createdCredentials.value = result
+    refresh()
+  } catch (e) {
+    createError.value = e?.message || 'Failed to create member'
+  } finally {
+    creating.value = false
+  }
+}
+
+function closeAddMember() {
+  addMemberOpen.value = false
+  newFirstname.value = ''
+  newLastname.value = ''
+  newEmail.value = ''
+  createError.value = ''
+  createdCredentials.value = null
+}
 
 // Avatar dgn URL rusak/tak termuat dulu nongol sbg ikon broken-image bawaan
 // browser (jelek) — sekarang jatuh ke inisial begitu <img> gagal load, sama
@@ -118,7 +199,7 @@ function avatarColor(name) {
 }
 
 // Direktori peserta nyata dari Supabase.
-const { participants, loading } = useAdminParticipants()
+const { participants, loading, refresh } = useAdminParticipants()
 const anggotaList = computed(() =>
   (participants.value || []).map((p) => ({
     id: p.athleteId,
@@ -157,7 +238,15 @@ async function copyUsername(a) {
 <style scoped>
 @import '../assets/mobile-ui.css';
 
+.an-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .an-search {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -169,6 +258,25 @@ async function copyUsername(a) {
   box-shadow: 0 16px 32px -28px rgba(15, 23, 42, 0.18);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
+
+.an-add-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  cursor: pointer;
+  padding: 14px 18px;
+  border-radius: 16px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: linear-gradient(45deg, #2563eb 0%, #3b82f6 100%);
+  box-shadow: 0 16px 32px -20px rgba(37, 99, 235, 0.5);
+}
+.an-add-btn:hover { transform: translateY(-1px); }
 
 .an-search:focus-within {
   border-color: #2563eb;
@@ -336,4 +444,141 @@ async function copyUsername(a) {
   padding: 32px;
   font-size: 14px;
 }
+
+/* ── Add Member ── */
+.an-add-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.an-add-card {
+  width: 100%;
+  max-width: 380px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.an-add-title {
+  margin: 0 0 6px;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.an-add-sub {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.gp-form { display: flex; flex-direction: column; }
+
+.gp-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: #0f172a;
+}
+.gp-label:not(:first-child) { margin-top: 18px; }
+
+.gp-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: rgba(37, 99, 235, 0.05);
+  border: 1.5px solid rgba(37, 99, 235, 0.14);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.gp-input-wrap:focus-within {
+  background: rgba(37, 99, 235, 0.08);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+.gp-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 14px 0;
+  font-family: inherit;
+  font-size: 15px;
+  color: #0f172a;
+}
+.gp-input::placeholder { color: rgba(15, 23, 42, 0.35); }
+
+.gp-error {
+  margin: 8px 2px 0;
+  font-size: 12px;
+  color: #dc2626;
+}
+
+.an-add-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.an-add-cancel {
+  flex: 1;
+  border: 1.5px solid rgba(15, 23, 42, 0.14);
+  cursor: pointer;
+  padding: 15px;
+  border-radius: 16px;
+  background: transparent;
+  color: rgba(15, 23, 42, 0.65);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.an-add-actions .gp-submit { margin-top: 0; flex: 1.4; }
+
+.gp-submit {
+  margin-top: 24px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  padding: 15px;
+  border-radius: 16px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  background: linear-gradient(45deg, #2563eb 0%, #3b82f6 100%);
+  box-shadow: 0 16px 32px -16px rgba(37, 99, 235, 0.5);
+}
+.gp-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.an-cred-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: rgba(37, 99, 235, 0.05);
+  border: 1.5px solid rgba(37, 99, 235, 0.14);
+}
+.an-cred-row span { font-size: 12px; color: rgba(15, 23, 42, 0.55); font-weight: 700; }
+.an-cred-row strong { font-size: 13.5px; color: #0f172a; }
 </style>

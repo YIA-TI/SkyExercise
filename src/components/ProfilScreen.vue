@@ -33,13 +33,7 @@
         <div class="mui-skel mui-skel--text" style="width: 100px; margin-top: 8px;"></div>
       </template>
       <template v-else>
-        <p class="pf-name">
-          {{ authState.userName || '—' }}
-          <svg v-if="stravaState.connected" class="pf-verified" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="#a1a1aa" aria-hidden="true">
-            <path d="M12 2l2.4 2.2 3.2-.6.6 3.2L21 9l-1.8 2.8L21 15l-2.8 1.2-.6 3.2-3.2-.6L12 22l-2.4-2.2-3.2.6-.6-3.2L3 15l1.8-2.8L3 9l2.8-1.2.6-3.2 3.2.6L12 2z"/>
-            <path d="M9 12l2 2 4-4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </p>
+        <p class="pf-name">{{ authState.userName || '—' }}</p>
         <p class="pf-role">ARFF Member · {{ profile?.city || '—' }}</p>
       </template>
 
@@ -57,87 +51,61 @@
         </div>
       </div>
 
-      <div class="pf-tabs" role="tablist">
-        <button
-          v-for="t in tabs" :key="t.key" class="pf-tab" type="button" role="tab"
-          :class="{ 'is-active': activeTab === t.key }" :aria-selected="activeTab === t.key"
-          @click="activeTab = t.key"
-        >{{ t.label }}</button>
-      </div>
-
       <div class="pf-tab-content">
-        <template v-if="activeTab === 'info'">
-          <template v-if="profileLoading && !profile">
-            <div v-for="i in 4" :key="i" class="pf-linkrow">
-              <div class="mui-skel mui-skel--text" style="width: 40%;"></div>
-              <div class="mui-skel mui-skel--text" style="width: 30%;"></div>
-            </div>
-          </template>
-          <template v-else>
-            <template v-for="info in infoDiri" :key="info.label">
-              <button
-                v-if="info.label === 'Certificate' && profile?.certificatePath"
-                class="pf-linkrow pf-linkrow--clickable" type="button"
-                @click="openCertificatePreview(profile.certificatePath)"
-              >
-                <span class="pf-linkrow-label">{{ info.label }}</span>
-                <span class="pf-linkrow-value">{{ info.value }}</span>
-                <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-              <div v-else class="pf-linkrow">
-                <span class="pf-linkrow-label">{{ info.label }}</span>
-                <span class="pf-linkrow-value">{{ info.value }}</span>
-              </div>
-            </template>
-          </template>
+        <template v-if="profileLoading && !profile">
+          <div v-for="i in 4" :key="i" class="pf-linkrow">
+            <div class="mui-skel mui-skel--text" style="width: 40%;"></div>
+            <div class="mui-skel mui-skel--text" style="width: 30%;"></div>
+          </div>
         </template>
         <template v-else>
-          <div v-if="stravaState.connected" class="pf-linkrow">
-            <span class="pf-linkrow-ic" v-html="icons.shield"></span>
-            <span class="pf-linkrow-label">Strava Connected</span>
-            <button class="pf-linkrow-action" type="button" @click="handleDisconnectStrava">Disconnect</button>
-          </div>
-          <div v-else class="pf-linkrow">
-            <span class="pf-linkrow-ic pf-linkrow-ic--strava" v-html="icons.strava"></span>
-            <span class="pf-linkrow-label">Strava not connected</span>
-          </div>
+          <template v-for="info in infoDiri" :key="info.label">
+            <button
+              v-if="info.label === 'Certificate' && profile?.certificatePath"
+              class="pf-linkrow pf-linkrow--clickable" type="button"
+              @click="openCertificatePreview(profile.certificatePath)"
+            >
+              <span class="pf-linkrow-label">{{ info.label }}</span>
+              <span class="pf-linkrow-value">{{ info.value }}</span>
+              <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div v-else class="pf-linkrow">
+              <span class="pf-linkrow-label">{{ info.label }}</span>
+              <span class="pf-linkrow-value">{{ info.value }}</span>
+            </div>
+          </template>
         </template>
       </div>
 
-      <template v-if="activeTab === 'info'">
-        <div class="pf-divider"></div>
-        <p class="pf-group-label">Account Settings</p>
+      <div class="pf-divider"></div>
+      <p class="pf-group-label">Account Settings</p>
 
-        <div class="pf-quick-icons">
-          <button class="pf-quick-row" type="button" @click="goDataTubuh">
-            <span class="pf-quick-row-ic" v-html="icons.scale"></span>
-            <span class="pf-quick-row-label">Edit Body Data</span>
-            <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-          <button class="pf-quick-row" type="button" @click="openEmployeeInfoModal">
-            <span class="pf-quick-row-ic" v-html="icons.badge"></span>
-            <span class="pf-quick-row-label">Edit Employee</span>
-            <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-          <button v-if="LEADERBOARD_SHARING" class="pf-quick-row" type="button" @click="toggleLeaderboard">
-            <span class="pf-quick-row-ic" v-html="icons.shield"></span>
-            <span class="pf-quick-row-label">Leaderboard: {{ authState.leaderboardOptIn ? 'Joined' : 'Not joined' }}</span>
-            <span class="pf-linkrow-action">{{ authState.leaderboardOptIn ? 'Leave' : 'Join' }}</span>
-          </button>
-          <button class="pf-quick-row" type="button" @click="goGantiPassword">
-            <span class="pf-quick-row-ic" v-html="icons.lock"></span>
-            <span class="pf-quick-row-label">Change Password</span>
-            <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-        </div>
-      </template>
+      <div class="pf-quick-icons">
+        <button class="pf-quick-row" type="button" @click="goDataTubuh">
+          <span class="pf-quick-row-ic" v-html="icons.scale"></span>
+          <span class="pf-quick-row-label">Edit Body Data</span>
+          <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="pf-quick-row" type="button" @click="openEmployeeInfoModal">
+          <span class="pf-quick-row-ic" v-html="icons.badge"></span>
+          <span class="pf-quick-row-label">Edit Employee</span>
+          <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button v-if="LEADERBOARD_SHARING" class="pf-quick-row" type="button" @click="toggleLeaderboard">
+          <span class="pf-quick-row-ic" v-html="icons.shield"></span>
+          <span class="pf-quick-row-label">Leaderboard: {{ authState.leaderboardOptIn ? 'Joined' : 'Not joined' }}</span>
+          <span class="pf-linkrow-action">{{ authState.leaderboardOptIn ? 'Leave' : 'Join' }}</span>
+        </button>
+        <button class="pf-quick-row" type="button" @click="goGantiPassword">
+          <span class="pf-quick-row-ic" v-html="icons.lock"></span>
+          <span class="pf-quick-row-label">Change Password</span>
+          <svg class="pf-quick-row-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
 
       <div class="pf-divider"></div>
 
-      <button
-        class="pf-cta" type="button" :class="stravaState.connected ? 'is-logout' : 'is-connect'"
-        @click="stravaState.connected ? handleLogout() : goConnectStrava()"
-      >{{ stravaState.connected ? 'Log Out' : 'Connect to Strava' }}</button>
+      <button class="pf-cta is-logout" type="button" @click="handleLogout">Log Out</button>
     </div>
 
     <!-- Grafik jarak per hari, Senin–Minggu minggu ini (Strava — total lari per hari) -->
@@ -158,7 +126,7 @@
             <span class="pf-chart-label" :class="{ 'is-today': i === todayIdx }">{{ dayLabels[i] }}</span>
           </div>
         </div>
-        <p v-if="weekTotalKm === 0" class="pf-chart-empty">No runs yet this week. Bars will fill in after a Strava sync.</p>
+        <p v-if="weekTotalKm === 0" class="pf-chart-empty">No runs yet this week. Bars will fill in after you add an activity.</p>
       </div>
     </section>
 
@@ -173,11 +141,10 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { authState, logout, reloadAuth } from '../store/auth.js'
 import { distance as mockDistance } from '../store/stats.js'
-import { stravaState, disconnectStrava } from '../store/strava.js'
 import { useProfile, useHomeStats, useMyStanding } from '../composables/useMemberData.js'
 import { calcBmi, bmiCategory } from '../lib/normalize.js'
 import { openBodyMetricsModal } from '../store/bodyMetricsModal.js'
@@ -213,12 +180,6 @@ function barPct(km) {
   return Math.round((km / dailyMaxKm.value) * 100)
 }
 
-const tabs = [
-  { key: 'info', label: 'Info' },
-  { key: 'strava', label: 'Strava' },
-]
-const activeTab = ref('info')
-
 async function handleLogout() {
   const name = authState.userName
   await logout()
@@ -243,16 +204,6 @@ async function toggleLeaderboard() {
     showToast('You left the leaderboard')
   } catch (e) {
     showToast(e?.message || 'Failed to update leaderboard setting', 'error')
-  }
-}
-
-function goConnectStrava() {
-  router.push('/strava/authorize')
-}
-
-function handleDisconnectStrava() {
-  if (window.confirm('Disconnect from Strava?')) {
-    disconnectStrava()
   }
 }
 
@@ -321,7 +272,6 @@ const icons = {
   lock: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
   shield: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
   trash: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>',
-  strava: '<svg xmlns="http://www.w3.org/2000/svg" height="18" width="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>',
 }
 </script>
 
